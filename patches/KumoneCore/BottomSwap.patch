@@ -4,11 +4,11 @@ index a363e53..5a17cfe 100644
 +++ bb/Sources/Kumone/Core/Player/PlayerServiceIOS.swift
 @@ -471,12 +471,6 @@ final class PlayerService: ObservableObject {
  
-     func play(tracks: [Track], source: PlaySource, startAt track: Track? = nil,
+     func play(tracks: [Track], source: PlaySource, origin: QueuePlaylistOrigin? = nil, startAt track: Track? = nil,
                context: PlayContext? = nil, preferCurrentOfficial: Bool? = nil) {
 -        #if os(iOS)
 -        if let target = DualPlayback.explicitTarget, target !== self {
--            target.play(tracks: tracks, source: source, startAt: track, context: context, preferCurrentOfficial: preferCurrentOfficial)
+-            target.play(tracks: tracks, source: source, origin: origin, startAt: track, context: context, preferCurrentOfficial: preferCurrentOfficial)
 -            return
 -        }
 -        #endif
@@ -45,11 +45,11 @@ index 59e7052..c89778d 100644
                              .disabled(tracks.isEmpty)
 -                            .dualPlaylistMenu {
 -                                for e in playlist.entries { e.hydratePlaybackMetadata() }
--                                PlayerService.shared.play(tracks: tracks, source: .playlist(0), context: .playlist(id: 0, name: playlist.name))
+-                                PlayerService.shared.play(tracks: tracks, source: .playlist(0), origin: queueOrigin, context: .playlist(id: 0, name: playlist.name))
 -                            }
                              Button {
                                  for e in playlist.entries { e.hydratePlaybackMetadata() }
-                                 player.playShuffled(tracks: tracks, source: .playlist(0), context: .playlist(id: 0, name: playlist.name))
+                                 player.playShuffled(tracks: tracks, source: .playlist(0), origin: queueOrigin, context: .playlist(id: 0, name: playlist.name))
 diff --git aa/Sources/Kumone/Features/Detail/PlaylistDetailView.swift bb/Sources/Kumone/Features/Detail/PlaylistDetailView.swift
 index 295062c..040557c 100644
 --- aa/Sources/Kumone/Features/Detail/PlaylistDetailView.swift
@@ -58,7 +58,7 @@ index 295062c..040557c 100644
                  }
                  .buttonStyle(.pressable)
                  .disabled(playable.isEmpty)
--                .dualPlaylistMenu { PlayerService.shared.play(tracks: playable, source: .playlist(playlistID), context: .playlist(id: playlistID, name: detail.name)) }
+-                .dualPlaylistMenu { PlayerService.shared.play(tracks: playable, source: .playlist(playlistID), origin: queueOrigin, context: .playlist(id: playlistID, name: detail.name)) }
  
                  if isPlaylistActionVisible("shuffle") {
                      shuffleButton(detail)
@@ -66,7 +66,7 @@ index 295062c..040557c 100644
              }
              .buttonStyle(.pressable)
              .disabled(playable.isEmpty)
--            .dualPlaylistMenu { PlayerService.shared.play(tracks: playable, source: .playlist(playlistID), context: .playlist(id: playlistID, name: detail.name)) }
+-            .dualPlaylistMenu { PlayerService.shared.play(tracks: playable, source: .playlist(playlistID), origin: queueOrigin, context: .playlist(id: playlistID, name: detail.name)) }
  
              #if os(iOS)
              if isPlaylistActionVisible("shuffle") {
@@ -128,7 +128,7 @@ index 0ac5887..b19efab 100644
                  if customGlass {
                      customSafariInterface
                  } else {
-@@ -617,140 +613,375 @@ private struct IOSPlaybackWindow: View {
+@@ -617,147 +613,375 @@ private struct IOSPlaybackWindow: View {
          }
      }
  
@@ -354,10 +354,17 @@ index 0ac5887..b19efab 100644
              .overlay(alignment: .bottom) {
 -                Group {
 -                if !isReadingConversation && (dualBar || verticalTabBar) {
+-                    // iOS 26.x 竖屏下 TabView 隐藏底栏后仍保留 34pt 底部安全区，
+-                    // 内层 ignoresSafeArea 不会把定高 VerticalBottomDock 压到底部，
+-                    // 传 landscapeBottomInset(20) 会叠加成 54pt 偏高；仅对 26.x 竖屏
+-                    // 改用与常规底栏一致的 bottomOffset(-14)，落回距底 20pt，不触碰 iOS 27+。
+-                    let isIOS26Portrait = !isLandscape
+-                        && ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 26
+-                    let verticalBottomPadding = isIOS26Portrait ? bottomOffset : landscapeBottomInset
 -                    VerticalBottomDock(items: visibleTabItems, selection: tabSelection,
 -                                       onReselect: { popToRoot($0) }, transitionNamespace: nowPlayingTransition,
--                                       bottomPadding: landscapeBottomInset, size: size, dual: dualBar)
--                        .ignoresSafeArea(.container, edges: .bottom)
+-                                       bottomPadding: verticalBottomPadding, size: size, dual: dualBar)
+-                        .ignoresSafeArea(.container, edges: isIOS26Portrait ? [] : .bottom)
 -                } else if !isReadingConversation {
 -                layout {
 -                    if hasTrack {
@@ -1162,7 +1169,7 @@ index 1bdc2b6..01136d9 100644
                      }
                      .buttonStyle(.pressable)
                      .disabled(tracks.isEmpty)
--                    .dualPlaylistMenu { PlayerService.shared.play(tracks: orderedTracks, source: .none) }
+-                    .dualPlaylistMenu { PlayerService.shared.play(tracks: orderedTracks, source: .none, origin: queueOrigin) }
  
                      #if os(iOS)
                      if isPlaylistActionVisible("shuffle") {

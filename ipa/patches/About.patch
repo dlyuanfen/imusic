@@ -15,7 +15,7 @@ diff --git aa/Sources/Kumone/Features/Detail/LocalPlaylistDetailView.swift bb/So
 index 14353ef..515b843 100644
 --- aa/Sources/Kumone/Features/Detail/LocalPlaylistDetailView.swift
 +++ bb/Sources/Kumone/Features/Detail/LocalPlaylistDetailView.swift
-@@ -245,6 +245,11 @@ struct LocalPlaylistDetailView: View {
+@@ -245,10 +245,15 @@ struct LocalPlaylistDetailView: View {
      @State private var draftName = ""
      @State private var draftDesc = ""
  
@@ -24,6 +24,10 @@ index 14353ef..515b843 100644
 +        self.playlistID = playlistID
 +    }
 +
+     private var queueOrigin: QueuePlaylistOrigin? {
+         playlist.map { QueuePlaylistOrigin(platform: "本地聚合", name: $0.name, target: .local(playlistID)) }
+     }
+ 
      private var playlist: LocalPlaylist? {
          store.playlist(id: playlistID)
      }
