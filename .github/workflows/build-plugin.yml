@@ -43,7 +43,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Anyu1014/Antunes
-          ref: "bbeed1d791ee4b1ed458b058e84d84013eb1cc16"
+          ref: "04f6c59888d79fea1d091f84cfe3353b3515a366"
           path: Antunes
 
       - name: Checkout Gnoix (PluginKit)
