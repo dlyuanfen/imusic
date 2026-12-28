@@ -1,10 +1,10 @@
 {
   "id": "antunes",
   "name": "imusic",
-  "version": "3.0.3",
+  "version": "3.0.4",
   "apiVersion": 1,
-  "downloadURL": "https://github.com/dlyuanfen/imusic/releases/download/v3.0.3/imusic.ipa",
-  "sha256": "8d886b9235a061e3a46065947ef1120ac409c369ab80a8dabfc9e0d1f0d0cec6",
-  "size": 11158452,
-  "changelog": "跟随上游 Antunes 5.3：离线日语假名/罗马音标注、酷狗副歌兜底匹配、单曲循环次数、队列顶部来源歌单链接、歌单排序删除确认，修复长歌词裁切、ProMotion 120Hz 卡顿、循环第二遍音量下降、自定义源静音、CarPlay 后台恢复。底部栏保持不变，双播放栏继续去掉。未经手机验证。"
+  "downloadURL": "https://github.com/dlyuanfen/imusic/releases/download/v3.0.4/imusic.ipa",
+  "sha256": "d8cf2b9126a28e0b24d394aae53e7400779bfd63dec765fd39719df8c058d07b",
+  "size": 11470138,
+  "changelog": "跟随上游 Antunes 5.5（含 5.4）：新增四平台听歌时长上报（网易云、QQ 音乐、汽水、酷狗，实验性功能，提供总开关与各平台独立开关）、音源时长过滤、相似风格漫游与本地优先播放；播放控制条新增左右滑动切歌、进度条美化开关、切歌按钮开关与控制条实时歌词开关，专辑页支持动态封面，未登录状态下亦可下载至「本地聚合」歌单。修复 QQ 歌词翻译缺失与漫游隔离等问题。imusic 底栏保持不变：单播放栏与小房子同排等高、歌词栏下方全宽；双播放器底栏继续去掉。"
 }
