@@ -30,8 +30,8 @@ permissions:
   contents: read
 
 env:
-  ANTUNES_REF: "bbeed1d791ee4b1ed458b058e84d84013eb1cc16"
-  IPA_VERSION: "3.0.3"
+  ANTUNES_REF: "04f6c59888d79fea1d091f84cfe3353b3515a366"
+  IPA_VERSION: "3.0.4"
 
 jobs:
   build:
