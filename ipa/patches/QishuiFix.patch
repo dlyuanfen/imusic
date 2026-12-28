@@ -1,8 +1,8 @@
-diff --git aa/Sources/Kumone/Core/API/Providers/QishuiPassportSession.swift bb/Sources/Kumone/Core/API/Providers/QishuiPassportSession.swift
+diff --git a/Sources/Kumone/Core/API/Providers/QishuiPassportSession.swift b/Sources/Kumone/Core/API/Providers/QishuiPassportSession.swift
 index 4f44c92..3c85ec1 100644
---- aa/Sources/Kumone/Core/API/Providers/QishuiPassportSession.swift
-+++ bb/Sources/Kumone/Core/API/Providers/QishuiPassportSession.swift
-@@ -119,11 +119,18 @@ final class QishuiPassportSession: NSObj
+--- a/Sources/Kumone/Core/API/Providers/QishuiPassportSession.swift
++++ b/Sources/Kumone/Core/API/Providers/QishuiPassportSession.swift
+@@ -119,11 +119,18 @@ final class QishuiPassportSession: NSObject, WKNavigationDelegate {
      ]
  
      static func bundledScript(_ name: String, sha256: String) throws -> String {
@@ -23,10 +23,10 @@ index 4f44c92..3c85ec1 100644
          ]
          guard let url = candidates.compactMap({ $0 }).first,
                let data = try? Data(contentsOf: url),
-diff --git aa/Sources/Kumone/Features/Pages/ListeningModeCard.swift bb/Sources/Kumone/Features/Pages/ListeningModeCard.swift
+diff --git a/Sources/Kumone/Features/Pages/ListeningModeCard.swift b/Sources/Kumone/Features/Pages/ListeningModeCard.swift
 index 3bc36a8..0b418d2 100644
---- aa/Sources/Kumone/Features/Pages/ListeningModeCard.swift
-+++ bb/Sources/Kumone/Features/Pages/ListeningModeCard.swift
+--- a/Sources/Kumone/Features/Pages/ListeningModeCard.swift
++++ b/Sources/Kumone/Features/Pages/ListeningModeCard.swift
 @@ -201,10 +201,17 @@ struct ListeningModeMood: Equatable {
  }
  
@@ -46,10 +46,10 @@ index 3bc36a8..0b418d2 100644
              Bundle.main,
              Bundle.main.url(forResource: "Kumone_KumoneCore", withExtension: "bundle").flatMap(Bundle.init(url:)),
          ]
-diff --git aa/Sources/Kumone/Features/Pages/QishuiDiscoveryViews.swift bb/Sources/Kumone/Features/Pages/QishuiDiscoveryViews.swift
-index ac1abd2..84d98f0 100644
---- aa/Sources/Kumone/Features/Pages/QishuiDiscoveryViews.swift
-+++ bb/Sources/Kumone/Features/Pages/QishuiDiscoveryViews.swift
+diff --git a/Sources/Kumone/Features/Pages/QishuiDiscoveryViews.swift b/Sources/Kumone/Features/Pages/QishuiDiscoveryViews.swift
+index 148c150..cd605d6 100644
+--- a/Sources/Kumone/Features/Pages/QishuiDiscoveryViews.swift
++++ b/Sources/Kumone/Features/Pages/QishuiDiscoveryViews.swift
 @@ -218,38 +218,29 @@ struct QishuiHomeView: View {
  
      private var listeningModesSection: some View {
@@ -138,7 +138,7 @@ index ac1abd2..84d98f0 100644
      }
  
      private var toplistsSection: some View {
-@@ -1401,3 +1385,43 @@ private struct ExtraCoverCard: View {
+@@ -1402,3 +1386,43 @@ private struct ExtraCoverCard: View {
          .contentShape(Rectangle())
      }
  }
