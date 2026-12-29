@@ -30,8 +30,8 @@ permissions:
   contents: read
 
 env:
-  ANTUNES_REF: "04f6c59888d79fea1d091f84cfe3353b3515a366"
-  IPA_VERSION: "3.0.4"
+  ANTUNES_REF: "96b820edc09f12a37fb7063a6c71707d42805c7c"
+  IPA_VERSION: "3.0.5"
 
 jobs:
   build:
@@ -54,7 +54,7 @@ jobs:
           ref: ${{ env.ANTUNES_REF }}
           path: Antunes
 
-      - name: Replace app icon with imusic icon (A, blue-violet)
+      - name: Replace app icon with imusic icon (clay vinyl)
         run: |
           set -euo pipefail
           ICONSET="Antunes/ios/KumoneIOS/Assets.xcassets/AppIcon.appiconset"
@@ -65,6 +65,10 @@ jobs:
           # requires an opaque square. Only one size is needed: the upstream
           # Contents.json lists a single universal 1024x1024 image and
           # actool derives every smaller size from it at build time.
+          # Icon source of truth is AppIcon.png.b64 (snapshot pushes are
+          # UTF-8 text only); decode it over the vendored PNG first.
+          test -f "$VENDORED/AppIcon.png.b64" || { echo "vendored AppIcon.png.b64 missing"; exit 1; }
+          base64 -D -i "$VENDORED/AppIcon.png.b64" -o "$VENDORED/AppIcon.png"
           test -f "$VENDORED/AppIcon.png" || { echo "vendored AppIcon.png missing"; exit 1; }
           test -f "$VENDORED/Contents.json" || { echo "vendored Contents.json missing"; exit 1; }
           python3 - "$VENDORED/AppIcon.png" <<'PY'
@@ -97,7 +101,7 @@ jobs:
           # 一起拷会 invalid redeclaration）。
           # BottomSwap 是 IPA 变体：bottomOffset 恢复上游 -14，
           # 歌词条+播放栏+小房子整体下移到屏幕最下面贴安全区。
-          cd Antunes && git apply ../imusic/ipa/patches/QishuiFix.patch && git apply ../imusic/ipa/patches/BeatNetFix.patch && git apply ../imusic/ipa/patches/BottomSwap.patch && git apply ../imusic/ipa/patches/About.patch && git diff --stat
+          cd Antunes && git apply ../imusic/ipa/patches/QishuiFix.patch && git apply ../imusic/ipa/patches/LyricReadingsFix.patch && git apply ../imusic/ipa/patches/BeatNetFix.patch && git apply ../imusic/ipa/patches/BottomSwap.patch && git apply ../imusic/ipa/patches/About.patch && git diff --stat
 
       - name: Configure iOS build (default, CarPlay off)
         working-directory: Antunes
@@ -149,7 +153,7 @@ jobs:
           # .app. The built 120px icon (60pt @2x — the largest loose icon
           # this single-universal iconset emits on this toolchain; the
           # @3x file is not emitted, see run #3) must be the new imusic
-          # icon (dark blue corner), not the upstream light-gray one.
+          # icon (mint corner), not the upstream light-gray one.
           # NOTE: actool crushes PNGs (CgBI: raw-deflate IDAT, BGRA order),
           # which a stdlib zlib decoder cannot read (run #4 died at
           # zlib.decompress with "incorrect header check"). Normalize the
@@ -205,7 +209,7 @@ jobs:
                   px = tuple(row[5 * ch:5 * ch + 3])
               prev = row
           print('built icon corner pixel (5,5):', px)
-          assert px is not None and px[0] < 100, f'icon corner is not imusic dark blue: {px} (upstream icon is light gray, R~223)'
+          assert px is not None and px[1] - px[0] > 30 and px[1] > 150, f'icon corner is not imusic mint: {px} (upstream icon is light gray, R~G~223)'
           print('imusic icon confirmed in built app')
           PY
 
