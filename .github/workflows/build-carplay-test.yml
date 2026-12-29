@@ -1,0 +1,291 @@
+name: Build imusic CarPlay test IPA
+
+# imusic 3.0.5 CarPlay 测试包：与正式 IPA 相同的 Antunes 5.6 代码、补丁链、
+# 图标与资源断言，仅改 bundle id / 显示名，启用 ANTUNES_SIDELOAD，
+# 并在打包时注入 CarPlay scene 与 carplay-audio entitlement 后 ad-hoc 签名。
+# 独立 bundle 与正式 imusic 共存；仅供 lara 链安装测试，不要用全能签重签。
+# 手动触发：Actions 页选择本 workflow -> Run workflow。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ANTUNES_REF: "96b820edc09f12a37fb7063a6c71707d42805c7c"
+  IPA_VERSION: "3.0.5"
+
+jobs:
+  build:
+    name: Build CarPlay test IPA
+
+    runs-on: macos-26
+
+    timeout-minutes: 90
+
+    steps:
+      - name: Check out this repo (patches + top-nav definitions)
+        uses: actions/checkout@v4
+        with:
+          path: imusic
+
+      - name: Check out Antunes
+        uses: actions/checkout@v4
+        with:
+          repository: Anyu1014/Antunes
+          ref: ${{ env.ANTUNES_REF }}
+          path: Antunes
+
+      - name: Replace app icon with imusic icon (clay vinyl)
+        run: |
+          set -euo pipefail
+          ICONSET="Antunes/ios/KumoneIOS/Assets.xcassets/AppIcon.appiconset"
+          VENDORED="imusic/ipa/AppIcon.appiconset"
+          # The generated icon had pre-rounded corners (white); the vendored
+          # AppIcon.png is the same artwork rebuilt full-bleed (corners
+          # gradient-filled) because iOS applies its own squircle mask and
+          # requires an opaque square. Only one size is needed: the upstream
+          # Contents.json lists a single universal 1024x1024 image and
+          # actool derives every smaller size from it at build time.
+          # Icon source of truth is AppIcon.png.b64 (snapshot pushes are
+          # UTF-8 text only); decode it over the vendored PNG first.
+          test -f "$VENDORED/AppIcon.png.b64" || { echo "vendored AppIcon.png.b64 missing"; exit 1; }
+          base64 -D -i "$VENDORED/AppIcon.png.b64" -o "$VENDORED/AppIcon.png"
+          test -f "$VENDORED/AppIcon.png" || { echo "vendored AppIcon.png missing"; exit 1; }
+          test -f "$VENDORED/Contents.json" || { echo "vendored Contents.json missing"; exit 1; }
+          python3 - "$VENDORED/AppIcon.png" <<'PY'
+          import struct, sys
+          p = sys.argv[1]
+          d = open(p, 'rb').read()
+          assert d[:8] == b'\x89PNG\r\n\x1a\n', 'not a PNG'
+          w, h, bitdepth, ctype = struct.unpack('>IIBB', d[16:26])
+          assert (w, h) == (1024, 1024), f'AppIcon.png is {w}x{h}, want 1024x1024'
+          assert bitdepth == 8 and ctype == 2, f'want 8-bit RGB opaque, got bitdepth={bitdepth} colortype={ctype}'
+          print(f'vendored AppIcon.png OK: {w}x{h} RGB opaque')
+          PY
+          rm -f "$ICONSET/AppIcon.png" "$ICONSET/Contents.json"
+          cp "$VENDORED/AppIcon.png" "$VENDORED/Contents.json" "$ICONSET/"
+          test "$(shasum -a 256 "$ICONSET/AppIcon.png" | cut -d' ' -f1)" = "$(shasum -a 256 "$VENDORED/AppIcon.png" | cut -d' ' -f1)" || { echo "icon copy mismatch"; exit 1; }
+          echo "imusic icon installed into $ICONSET"
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Copy initializer fix + apply 3.0.5 patches
+        run: |
+          cp imusic/ipa/Sources/Kumone/AlbumDetailViewInitFix.swift \
+             Antunes/Sources/Kumone/AlbumDetailViewInitFix.swift
+          # 补丁顺序与插件版 1.2.3 一致，减去插件专属的 KumonePaths
+          # （宿主注入数据目录，独立 App 有自己的沙盒，用不上；不打时
+          # 各 store 保持原行为 Library/Application Support/Kumone）
+          # 和桥接文件 AntunesPluginBridge.swift（插件 target 才需要；
+          # 它含与上面 AlbumDetailViewInitFix.swift 相同的两个 extension，
+          # 一起拷会 invalid redeclaration）。
+          # BottomSwap 是 IPA 变体：bottomOffset 恢复上游 -14，
+          # 歌词条+播放栏+小房子整体下移到屏幕最下面贴安全区。
+          cd Antunes && git apply ../imusic/ipa/patches/QishuiFix.patch && git apply ../imusic/ipa/patches/LyricReadingsFix.patch && git apply ../imusic/ipa/patches/BeatNetFix.patch && git apply ../imusic/ipa/patches/BottomSwap.patch && git apply ../imusic/ipa/patches/About.patch && git diff --stat
+
+      - name: Build CarPlay test app (Release, iphoneos, arm64)
+        working-directory: Antunes
+        run: |
+          xcodebuild \
+            -workspace ios/Antunes.xcworkspace \
+            -scheme Antunes \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            MARKETING_VERSION=${{ env.IPA_VERSION }} \
+            CURRENT_PROJECT_VERSION=1 \
+            INFOPLIST_KEY_CFBundleDisplayName='imusic 车载' PRODUCT_BUNDLE_IDENTIFIER=com.dlyuanfen.imusic.carplay \
+            ANTUNES_SIDELOAD_FLAGS=ANTUNES_SIDELOAD \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY= \
+            CODE_SIGNING_REQUIRED=NO
+
+      - name: Inject CarPlay, sign, verify and package IPA
+        working-directory: Antunes
+        run: |
+          set -euo pipefail
+
+          APP=$(find build/DerivedData -name 'Antunes.app' -type d | head -n 1)
+
+          test -n "$APP" || { echo "Antunes.app not found"; exit 1; }
+
+          echo "App: $APP"
+
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Info.plist")
+          DISPLAY_NAME=$(/usr/libexec/PlistBuddy -c 'Print CFBundleDisplayName' "$APP/Info.plist")
+
+          echo "Bundle ID: $BUNDLE_ID"
+          echo "Version: $VERSION"
+          echo "Display name: $DISPLAY_NAME"
+
+          test "$BUNDLE_ID" = "com.dlyuanfen.imusic.carplay" || { echo "Unexpected bundle id: $BUNDLE_ID"; exit 1; }
+          test "$VERSION" = "${{ env.IPA_VERSION }}" || { echo "Unexpected version: $VERSION"; exit 1; }
+          test "$DISPLAY_NAME" = "imusic 车载" || { echo "Unexpected display name: $DISPLAY_NAME"; exit 1; }
+
+          lipo -info "$APP/Antunes" | grep -q arm64 || { echo "Binary is not arm64"; lipo -info "$APP/Antunes"; exit 1; }
+
+          # imusic icon check: actool compiles AppIcon*.png files into the
+          # .app. The built 120px icon (60pt @2x — the largest loose icon
+          # this single-universal iconset emits on this toolchain; the
+          # @3x file is not emitted, see run #3) must be the new imusic
+          # icon (mint corner), not the upstream light-gray one.
+          # NOTE: actool crushes PNGs (CgBI: raw-deflate IDAT, BGRA order),
+          # which a stdlib zlib decoder cannot read (run #4 died at
+          # zlib.decompress with "incorrect header check"). Normalize the
+          # built icon with sips first, then decode the standard PNG.
+          # Pixel read uses stdlib-only PNG decoding (no Pillow on the runner).
+          BUILT_ICON=$(find "$APP" -maxdepth 1 -name 'AppIcon60x60@2x.png' | head -n 1)
+          test -n "$BUILT_ICON" || { echo "built AppIcon60x60@2x.png not found; icon files in .app:"; ls "$APP" | grep -i icon || echo "(none)"; exit 1; }
+          sips -s format png "$BUILT_ICON" --out /tmp/built_icon_120.png
+          python3 - /tmp/built_icon_120.png <<'PY'
+          import struct, sys, zlib
+          p = sys.argv[1]
+          d = open(p, 'rb').read()
+          assert d[:8] == b'\x89PNG\r\n\x1a\n', 'built icon is not a PNG'
+          pos, idat = 8, b''
+          w = h = bitdepth = ctype = interlace = 0
+          while pos < len(d):
+              ln = struct.unpack('>I', d[pos:pos+4])[0]
+              typ = d[pos+4:pos+8]
+              if typ == b'IHDR':
+                  w, h, bitdepth, ctype, _, _, interlace = struct.unpack('>IIBBBBB', d[pos+8:pos+21])
+              elif typ == b'IDAT':
+                  idat += d[pos+8:pos+8+ln]
+              elif typ == b'IEND':
+                  break
+              pos += 12 + ln
+          assert (w, h) == (120, 120), f'built icon is {w}x{h}, want 120x120'
+          assert bitdepth == 8 and interlace == 0 and ctype in (2, 6), f'unexpected PNG: bitdepth={bitdepth} interlace={interlace} colortype={ctype}'
+          ch = 3 if ctype == 2 else 4
+          raw = zlib.decompress(idat)
+          stride = w * ch
+          prev = bytearray(stride)
+          px = None
+          for y in range(h):
+              f = raw[y * (stride + 1)]
+              row = bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+              if f == 1:
+                  for i in range(ch, stride): row[i] = (row[i] + row[i - ch]) & 255
+              elif f == 2:
+                  for i in range(stride): row[i] = (row[i] + prev[i]) & 255
+              elif f == 3:
+                  for i in range(stride):
+                      a = row[i - ch] if i >= ch else 0
+                      row[i] = (row[i] + ((a + prev[i]) >> 1)) & 255
+              elif f == 4:
+                  for i in range(stride):
+                      a = row[i - ch] if i >= ch else 0
+                      b = prev[i]
+                      c = prev[i - ch] if i >= ch else 0
+                      pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                      pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+                      row[i] = (row[i] + pr) & 255
+              if y == 5:
+                  px = tuple(row[5 * ch:5 * ch + 3])
+              prev = row
+          print('built icon corner pixel (5,5):', px)
+          assert px is not None and px[1] - px[0] > 30 and px[1] > 150, f'icon corner is not imusic mint: {px} (upstream icon is light gray, R~G~223)'
+          print('imusic icon confirmed in built app')
+          PY
+
+          # Qishui resource check: verification JS + mode icons must be
+          # inside the built .app (Kmusic IPA once shipped without the JS
+          # and Qishui login silently failed). QishuiFix.patch looks them
+          # up via Bundle(for:)/Bundle.main subdirectories and the SwiftPM
+          # Kumone_KumoneCore.bundle; assert at least one real location.
+          echo "Qishui resources in .app:"
+          find "$APP" \( -name 'react.production.min.js' -o -name 'react-dom.production.min.js' -o -name 'scene_mode_*.png' \) | head -60
+          JS_COUNT=$(find "$APP" -name 'react*.production.min.js' | wc -l | tr -d ' ')
+          ICON_COUNT=$(find "$APP" -name 'scene_mode_*.png' | wc -l | tr -d ' ')
+          echo "verification JS: $JS_COUNT, mode icons: $ICON_COUNT"
+          test "$JS_COUNT" -ge 2 || { echo "Qishui verification JS missing from .app"; exit 1; }
+          test "$ICON_COUNT" -ge 40 || { echo "Qishui mode icons missing from .app"; exit 1; }
+
+          # BeatNet model check: upstream 3.8 AutoMix beat analysis needs
+          # BeatNetBDA.mlpackage inside the .app; BeatNetFix.patch looks it
+          # up via Bundle(for:)/Bundle.main/Kumone_KumoneCore.bundle.
+          echo "BeatNet resources in .app:"
+          find "$APP" -path '*BeatNetBDA.mlpackage*' | head -20
+          MODEL_COUNT=$(find "$APP" -path '*BeatNetBDA.mlpackage/Data/com.apple.CoreML/model.mlmodel' | wc -l | tr -d ' ')
+          WEIGHT_COUNT=$(find "$APP" -path '*BeatNetBDA.mlpackage/Data/com.apple.CoreML/weights/weight.bin' | wc -l | tr -d ' ')
+          echo "BeatNet model.mlmodel: $MODEL_COUNT, weight.bin: $WEIGHT_COUNT"
+          test "$MODEL_COUNT" -ge 1 || { echo "BeatNet model.mlmodel missing from .app"; exit 1; }
+          test "$WEIGHT_COUNT" -ge 1 || { echo "BeatNet weight.bin missing from .app"; exit 1; }
+
+
+          # CarPlay test injection. Do not run upstream configure scripts:
+          # write the scene declaration directly into the built app and sign
+          # ad-hoc with the restricted audio entitlement for lara-chain testing.
+          PLISTBUDDY=/usr/libexec/PlistBuddy
+          "$PLISTBUDDY" \
+            -c "Add :UISupportsCarPlay bool true" \
+            -c "Add :UIApplicationSceneManifest dict" \
+            -c "Add :UIApplicationSceneManifest:UIApplicationSupportsMultipleScenes bool true" \
+            -c "Add :UIApplicationSceneManifest:UISceneConfigurations dict" \
+            -c "Add :UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication array" \
+            -c "Add :UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication:0 dict" \
+            -c "Add :UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication:0:UISceneConfigurationName string CarPlay" \
+            -c "Add :UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication:0:UISceneClassName string CPTemplateApplicationScene" \
+            -c "Add :UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication:0:UISceneDelegateClassName string KumoneIOS.CarPlaySceneDelegate" \
+            "$APP/Info.plist"
+
+          cat > carplay-test.entitlements <<'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>application-identifier</key>
+              <string>com.dlyuanfen.imusic.carplay</string>
+              <key>com.apple.developer.carplay-audio</key>
+              <true/>
+          </dict>
+          </plist>
+          EOF
+
+          # Sign nested code inside-out before sealing the app bundle with
+          # the CarPlay entitlements.
+          while IFS= read -r -d '' ITEM; do
+            echo "Ad-hoc signing nested code: $ITEM"
+            codesign --force --sign - "$ITEM"
+          done < <(find "$APP" -depth \( -name '*.framework' -o -name '*.appex' -o -name '*.dylib' \) -print0)
+          codesign --force --sign - --generate-entitlement-der --entitlements carplay-test.entitlements "$APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+
+          # Fail packaging unless the installed signature and scene manifest
+          # contain exactly what the CarPlay test needs.
+          codesign -d --entitlements :- "$APP" > /tmp/carplay-entitlements.plist 2>/dev/null
+          echo "Signed entitlements:"
+          cat /tmp/carplay-entitlements.plist
+          test "$("$PLISTBUDDY" -c 'Print :application-identifier' /tmp/carplay-entitlements.plist)" = "com.dlyuanfen.imusic.carplay" || { echo "Signed application-identifier mismatch"; exit 1; }
+          test "$("$PLISTBUDDY" -c 'Print :com.apple.developer.carplay-audio' /tmp/carplay-entitlements.plist)" = "true" || { echo "Signed CarPlay audio entitlement missing"; exit 1; }
+          test "$("$PLISTBUDDY" -c 'Print :UISupportsCarPlay' "$APP/Info.plist")" = "true" || { echo "UISupportsCarPlay missing"; exit 1; }
+          test "$("$PLISTBUDDY" -c 'Print :UIApplicationSceneManifest:UIApplicationSupportsMultipleScenes' "$APP/Info.plist")" = "true" || { echo "Multiple scenes not enabled"; exit 1; }
+          SCENE_PREFIX=":UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication:0"
+          test "$("$PLISTBUDDY" -c "Print $SCENE_PREFIX:UISceneConfigurationName" "$APP/Info.plist")" = "CarPlay" || { echo "CarPlay scene name mismatch"; exit 1; }
+          test "$("$PLISTBUDDY" -c "Print $SCENE_PREFIX:UISceneClassName" "$APP/Info.plist")" = "CPTemplateApplicationScene" || { echo "CarPlay scene class mismatch"; exit 1; }
+          test "$("$PLISTBUDDY" -c "Print $SCENE_PREFIX:UISceneDelegateClassName" "$APP/Info.plist")" = "KumoneIOS.CarPlaySceneDelegate" || { echo "CarPlay scene delegate mismatch"; exit 1; }
+          echo "CarPlay scene + signed entitlement confirmed"
+
+          rm -rf Payload imusic-carplay-test.ipa
+
+          mkdir Payload
+
+          cp -R "$APP" Payload/
+
+          zip -r -q imusic-carplay-test.ipa Payload
+
+          ls -l imusic-carplay-test.ipa
+
+          unzip -l imusic-carplay-test.ipa | head -5
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: imusic-carplay-test.ipa
+          path: Antunes/imusic-carplay-test.ipa
+          if-no-files-found: error
+          retention-days: 30
