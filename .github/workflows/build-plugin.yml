@@ -10,7 +10,7 @@
 #       或在设置里导入；manifest 的 apiVersion 要与宿主一致。）
 #
 # 每次跑都会从上游重新拉源码、打补丁、重新编，所以产物永远对应
-# Antunes 5.2 + Gnoix main 当时的代码；上游改了契约，CI 会直接编失败，
+# Antunes 5.6 + Gnoix main 当时的代码；上游改了契约，CI 会直接编失败，
 # 而不是悄悄给你一个旧版插件。
 name: Build Antunes plugin
 
@@ -39,11 +39,11 @@ jobs:
         with:
           path: antunes-gnoix-plugin
 
-      - name: Checkout Antunes 5.0
+      - name: Checkout Antunes 5.6
         uses: actions/checkout@v4
         with:
           repository: Anyu1014/Antunes
-          ref: "04f6c59888d79fea1d091f84cfe3353b3515a366"
+          ref: "96b820edc09f12a37fb7063a6c71707d42805c7c"
           path: Antunes
 
       - name: Checkout Gnoix (PluginKit)
@@ -78,9 +78,9 @@ jobs:
         run: |
           cp antunes-gnoix-plugin/patches/KumoneCore/AntunesPluginBridge.swift \
              Antunes/Sources/Kumone/AntunesPluginBridge.swift
-           cd Antunes && git apply ../antunes-gnoix-plugin/patches/KumoneCore/KumonePaths.patch && git apply ../antunes-gnoix-plugin/patches/KumoneCore/QishuiFix.patch && git apply ../antunes-gnoix-plugin/patches/KumoneCore/BeatNetFix.patch && git apply ../antunes-gnoix-plugin/patches/KumoneCore/BottomSwap.patch && git apply ../antunes-gnoix-plugin/patches/KumoneCore/About.patch && git diff --stat
+           cd Antunes && git apply ../antunes-gnoix-plugin/patches/KumoneCore/KumonePaths.patch && git apply ../antunes-gnoix-plugin/patches/KumoneCore/QishuiFix.patch && git apply ../antunes-gnoix-plugin/patches/KumoneCore/LyricReadingsFix.patch && git apply ../antunes-gnoix-plugin/patches/KumoneCore/BeatNetFix.patch && git apply ../antunes-gnoix-plugin/patches/KumoneCore/BottomSwap.patch && git apply ../antunes-gnoix-plugin/patches/KumoneCore/About.patch && git diff --stat
          
-      - name: Vendor BeatNet model from Antunes checkout
+      - name: Vendor BeatNet model + LyricReadings from Antunes checkout
         # BeatNet 模型不进本仓库（二进制），CI 从上游 checkout 拷进
         # Resources/BeatNet，project.yml 以 folder sources 进 framework。
         run: |
@@ -88,6 +88,12 @@ jobs:
           cp -R Antunes/Sources/Kumone/Resources/BeatNet antunes-gnoix-plugin/Resources/BeatNet
           test -f antunes-gnoix-plugin/Resources/BeatNet/BeatNetBDA.mlpackage/Data/com.apple.CoreML/model.mlmodel
           test -f antunes-gnoix-plugin/Resources/BeatNet/BeatNetBDA.mlpackage/Data/com.apple.CoreML/weights/weight.bin
+          # 歌词注音词典同样不进本仓库，CI 从上游 checkout 拷进
+          # Resources/LyricReadings，project.yml 以 folder sources 进 framework。
+          cp -R Antunes/Sources/Kumone/Resources/LyricReadings antunes-gnoix-plugin/Resources/LyricReadings
+          test -f antunes-gnoix-plugin/Resources/LyricReadings/lyric-readings.js
+          test -f antunes-gnoix-plugin/Resources/LyricReadings/jyutping.js
+          test -f antunes-gnoix-plugin/Resources/LyricReadings/tailo.js
 
       - name: Install XcodeGen
         run: brew install xcodegen
