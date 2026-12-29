@@ -1,10 +1,10 @@
 {
   "id": "antunes",
   "name": "imusic",
-  "version": "3.0.4",
+  "version": "3.0.5",
   "apiVersion": 1,
-  "downloadURL": "https://github.com/dlyuanfen/imusic/releases/download/v3.0.4/imusic.ipa",
-  "sha256": "d8cf2b9126a28e0b24d394aae53e7400779bfd63dec765fd39719df8c058d07b",
-  "size": 11470138,
-  "changelog": "跟随上游 Antunes 5.5（含 5.4）：新增四平台听歌时长上报（网易云、QQ 音乐、汽水、酷狗，实验性功能，提供总开关与各平台独立开关）、音源时长过滤、相似风格漫游与本地优先播放；播放控制条新增左右滑动切歌、进度条美化开关、切歌按钮开关与控制条实时歌词开关，专辑页支持动态封面，未登录状态下亦可下载至「本地聚合」歌单。修复 QQ 歌词翻译缺失与漫游隔离等问题。imusic 底栏保持不变：单播放栏与小房子同排等高、歌词栏下方全宽；双播放器底栏继续去掉。"
+  "downloadURL": "https://github.com/dlyuanfen/imusic/releases/download/v3.0.5/imusic.ipa",
+  "sha256": "087e0af14626b32b2f27d0daede94d05da5f49f7b72564f0305b5c02823eb297",
+  "size": 14498265,
+  "changelog": "跟随上游 Antunes 5.6：新增大图主页（默认仍为列表主页）、汽水音乐听歌时长上报补齐、CarPlay 车载滚动歌词；板块管理默认全开并一次性迁移；QQ 音乐逐字歌词补全、歌词翻译与注音切换防跳动、横屏 Cover Flow 跟随播放。imusic 底栏保持不变：单播放栏与小房子同排等高、歌词栏下方全宽，实体底栏与双播放器底栏均不启用。修复歌词注音资源查找，开启注音不再有崩溃风险。更换软陶黑胶唱片图标。"
 }
