@@ -230,7 +230,7 @@ jobs:
             -c "Add :UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication:0 dict" \
             -c "Add :UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication:0:UISceneConfigurationName string CarPlay" \
             -c "Add :UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication:0:UISceneClassName string CPTemplateApplicationScene" \
-            -c "Add :UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication:0:UISceneDelegateClassName string KumoneIOS.CarPlaySceneDelegate" \
+            -c "Add :UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication:0:UISceneDelegateClassName string Antunes.CarPlaySceneDelegate" \
             "$APP/Info.plist"
 
           cat > carplay-test.entitlements <<'EOF'
@@ -267,7 +267,7 @@ jobs:
           SCENE_PREFIX=":UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication:0"
           test "$("$PLISTBUDDY" -c "Print $SCENE_PREFIX:UISceneConfigurationName" "$APP/Info.plist")" = "CarPlay" || { echo "CarPlay scene name mismatch"; exit 1; }
           test "$("$PLISTBUDDY" -c "Print $SCENE_PREFIX:UISceneClassName" "$APP/Info.plist")" = "CPTemplateApplicationScene" || { echo "CarPlay scene class mismatch"; exit 1; }
-          test "$("$PLISTBUDDY" -c "Print $SCENE_PREFIX:UISceneDelegateClassName" "$APP/Info.plist")" = "KumoneIOS.CarPlaySceneDelegate" || { echo "CarPlay scene delegate mismatch"; exit 1; }
+          test "$("$PLISTBUDDY" -c "Print $SCENE_PREFIX:UISceneDelegateClassName" "$APP/Info.plist")" = "Antunes.CarPlaySceneDelegate" || { echo "CarPlay scene delegate mismatch"; exit 1; }
           echo "CarPlay scene + signed entitlement confirmed"
 
           rm -rf Payload imusic-carplay-test.ipa
