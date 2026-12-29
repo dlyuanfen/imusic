@@ -1,0 +1,36 @@
+diff --git a/Sources/Kumone/Core/Models/LyricReadings.swift b/Sources/Kumone/Core/Models/LyricReadings.swift
+index eb5785d..23ecd0f 100644
+--- a/Sources/Kumone/Core/Models/LyricReadings.swift
++++ b/Sources/Kumone/Core/Models/LyricReadings.swift
+@@ -9,8 +9,21 @@ actor LyricReadings {
+ 
+     private func load(_ name: String) -> Bool {
+         if loaded.contains(name) { return true }
++        // imusic 插件里 KumoneCore 静态链进 framework，SwiftPM 的
++        // Kumone_KumoneCore.bundle 不会嵌进来，Bundle.module 求值即
++        // fatalError。注音 JS 以文件夹形式放在 framework 根目录的
++        // LyricReadings/，改从 Bundle(for:) 多路查找；Bundle.main 与
++        // 资源 bundle 保留作独立 App 兜底。全部落空返回 false，
++        // 走原生注音兜底，不崩。
++        let framework = Bundle(for: LyricReadingsBundleMarker.self)
++        let candidates: [URL?] = [
++            framework.url(forResource: name, withExtension: "js", subdirectory: "LyricReadings"),
++            framework.url(forResource: "Kumone_KumoneCore", withExtension: "bundle").flatMap(Bundle.init(url:))?.url(forResource: name, withExtension: "js", subdirectory: "LyricReadings"),
++            Bundle.main.url(forResource: name, withExtension: "js", subdirectory: "LyricReadings"),
++            Bundle.main.url(forResource: "Kumone_KumoneCore", withExtension: "bundle").flatMap(Bundle.init(url:))?.url(forResource: name, withExtension: "js", subdirectory: "LyricReadings"),
++        ]
+         guard let context,
+-              let url = Bundle.module.url(forResource: name, withExtension: "js", subdirectory: "LyricReadings"),
++              let url = candidates.compactMap({ $0 }).first,
+               let script = try? String(contentsOf: url, encoding: .utf8) else { return false }
+         context.exception = nil
+         context.evaluateScript(script)
+@@ -79,3 +92,8 @@ actor LyricReadings {
+         return result
+     }
+ }
++
++/// Bundle(for:) 的锚点：插件里 Bundle.module 求值即 fatalError
++///（SwiftPM 资源 bundle 不会嵌进插件 framework），注音 JS 文件夹
++/// 放在 framework 根目录，改从 framework bundle 找。
++private final class LyricReadingsBundleMarker {}

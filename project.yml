@@ -1,4 +1,4 @@
-# XcodeGen 工程定义：AntunesPlugin（imusic 3.0.4，基底 Antunes 5.5）
+# XcodeGen 工程定义：AntunesPlugin（imusic 3.0.5，基底 Antunes 5.6）
 #
 # 这是本仓库的“成品”形态：不用手写 project.pbxproj，跑
 #   ./scripts/generate-xcodeproj.sh
@@ -73,6 +73,8 @@ targets:
         type: folder
       - path: Resources/BeatNet
         type: folder
+      - path: Resources/LyricReadings
+        type: folder
     info:
       path: Resources/Info.plist
       # XcodeGen 每次生成工程时都会把 info.path 指向的文件整个重写，
@@ -85,7 +87,7 @@ targets:
         CFBundleInfoDictionaryVersion: "6.0"
         CFBundleName: AntunesPlugin
         CFBundlePackageType: FMWK
-        CFBundleShortVersionString: "3.0.4"
+        CFBundleShortVersionString: "3.0.5"
         CFBundleSupportedPlatforms:
           - iPhoneOS
         CFBundleVersion: "1"

@@ -18,7 +18,7 @@ need = {"id": "antunes", "name": "imusic", "apiVersion": 1,
         "binaryPath": "AntunesPlugin.framework/AntunesPlugin"}
 for k, v in need.items():
     assert m.get(k) == v, f"manifest {k}: expected {v!r}, got {m.get(k)!r}"
-assert m.get("version") == "3.0.4", f"manifest version: expected 3.0.4, got {m.get('version')!r}"
+assert m.get("version") == "3.0.5", f"manifest version: expected 3.0.5, got {m.get('version')!r}"
 assert m.get("updateURL") == "https://raw.githubusercontent.com/dlyuanfen/imusic/main/update.json", \
     f"manifest updateURL mismatch: {m.get('updateURL')!r}"
 print("manifest.json OK:", m["id"], m["version"])
@@ -34,7 +34,7 @@ if command -v plutil >/dev/null 2>&1; then
   [ "$(plutil -extract GnoixPluginAPIVersion raw "$PLIST")" = "1" ] || { echo "apiVersion mismatch" >&2; exit 1; }
   [ "$(plutil -extract GnoixPluginID raw "$PLIST")" = "antunes" ] || { echo "plugin id mismatch" >&2; exit 1; }
   # 内部版本号必须与 manifest 一致，否则应用内更新会反复弹（1.14.0 教训）
-  [ "$(plutil -extract CFBundleShortVersionString raw "$PLIST")" = "3.0.4" ] || { echo "Info.plist version mismatch: $(plutil -extract CFBundleShortVersionString raw "$PLIST")" >&2; exit 1; }
+  [ "$(plutil -extract CFBundleShortVersionString raw "$PLIST")" = "3.0.5" ] || { echo "Info.plist version mismatch: $(plutil -extract CFBundleShortVersionString raw "$PLIST")" >&2; exit 1; }
   echo "Info.plist OK"
 else
   echo "plutil not found (not macOS) — skipped Info.plist check"
@@ -68,5 +68,13 @@ echo "Qishui resources OK: 2 JS + 48 PNG"
 [ -f "$TMP/AntunesPlugin.framework/BeatNet/BeatNetBDA.mlpackage/Data/com.apple.CoreML/model.mlmodel" ] || { echo "BeatNet model.mlmodel missing from framework" >&2; exit 1; }
 [ -f "$TMP/AntunesPlugin.framework/BeatNet/BeatNetBDA.mlpackage/Data/com.apple.CoreML/weights/weight.bin" ] || { echo "BeatNet weight.bin missing from framework" >&2; exit 1; }
 echo "BeatNet resources OK: model.mlmodel + weight.bin"
+
+# 6. 歌词注音 JS 必须在 framework 根目录的 LyricReadings/ 里（上游 5.3 起
+#    LyricReadings 用 Bundle.module 找注音词典，插件里资源 bundle 不嵌进来、
+#    求值即 fatalError；LyricReadingsFix.patch 改从 framework 根目录多路
+#    查找，这里 hard-fail 别靠人工核对）
+LYRIC_JS_COUNT="$(ls "$TMP/AntunesPlugin.framework/LyricReadings"/*.js 2>/dev/null | wc -l | tr -d ' ')"
+[ "$LYRIC_JS_COUNT" = "5" ] || { echo "LyricReadings JS count: expected 5, got $LYRIC_JS_COUNT" >&2; exit 1; }
+echo "LyricReadings resources OK: 5 JS"
 
 echo "OK: $PLUGIN"
