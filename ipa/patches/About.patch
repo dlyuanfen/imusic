@@ -155,7 +155,7 @@ index 30173c6..ea6b454 100644
                 body: "下载与缓存的内容仅供你在本机离线收听，不得传播、分享或用于商业用途。会员到期或版权变更后，请删除相应内容。缓存清理可在「存储空间」里完成。"),
          Clause(id: 7, title: "用途与许可",
 diff --git a/Sources/Kumone/Features/Pages/MobileUpdate.swift b/Sources/Kumone/Features/Pages/MobileUpdate.swift
-index f510748..99fdc2d 100644
+index f510748..4ee67a5 100644
 --- a/Sources/Kumone/Features/Pages/MobileUpdate.swift
 +++ b/Sources/Kumone/Features/Pages/MobileUpdate.swift
 @@ -14,8 +14,12 @@ private struct MobileRelease: Decodable {
@@ -272,7 +272,7 @@ index f510748..99fdc2d 100644
              } catch { message = "无法获取最新版本，请稍后重试。" }
          }
 diff --git a/Sources/Kumone/Features/Pages/SettingsView.swift b/Sources/Kumone/Features/Pages/SettingsView.swift
-index f984c02..e9dbdbf 100644
+index 14c8665..5e00eda 100644
 --- a/Sources/Kumone/Features/Pages/SettingsView.swift
 +++ b/Sources/Kumone/Features/Pages/SettingsView.swift
 @@ -5,7 +5,7 @@ import Combine
@@ -288,11 +288,11 @@ index f984c02..e9dbdbf 100644
              ("全局字体大小", "缩放")
          ]
          case .sections: return [
--            ("底栏风格", "板块管理 底栏管理 双播放器底栏 竖式底栏 实体底栏 实体材质底栏 非悬浮底栏 Safari底栏 歌词底栏 仅板块底栏"),
-+            ("底栏风格", "板块管理 底栏管理 竖式底栏 Safari底栏 歌词底栏 仅板块底栏"),
-             ("底栏图标粗细", ""),
-             ("底栏文字", ""),
-             ("底栏歌词对齐", ""),
+-            ("底栏风格", "板块管理 底栏管理 底栏和播放控制条 双播放器底栏 竖式底栏 实体底栏 实体材质底栏 非悬浮底栏 Safari底栏 歌词底栏 仅板块底栏"),
++            ("底栏风格", "板块管理 底栏管理 底栏和播放控制条 竖式底栏 Safari底栏 歌词底栏 仅板块底栏"),
+             ("播放控制条进度条美化", "播放控制器进度条美化 播放控制器进度 迷你播放器进度 进度填充 播放控制条 底栏和播放控制条"),
+             ("播放控制条切歌按钮", "播放控制器切歌按钮 控制器切歌按钮 切歌按钮 上一首 下一首 播放控制条 底栏和播放控制条"),
+             ("播放控制条歌词", "迷你播放器歌词 控制条歌词 播放控制条 底栏和播放控制条"),
 @@ -212,7 +212,7 @@ fileprivate enum SettingsCategory: String, CaseIterable, Codable {
              ("已下载", "")
          ]
@@ -353,7 +353,7 @@ index f984c02..e9dbdbf 100644
              safariTabBar = style == .safari
          })
      }
-@@ -648,7 +636,7 @@ struct SettingsView: View {
+@@ -650,7 +638,7 @@ struct SettingsView: View {
      }
  
      private var matchesCustomSourcesSection: Bool { matchesSearch("自定义音源", "音源", "脚本", "导入") }
@@ -362,7 +362,7 @@ index f984c02..e9dbdbf 100644
      private var matchesLibraryRowsGroup: Bool { matchesSearch("我的音乐板块", "我喜欢的音乐", "每日推荐", "最近播放", "我的收藏", "我的下载", "音乐云盘", "听歌排行", "板块管理") }
      private var matchesLibraryPlaylistsGroup: Bool { matchesSearch("主页歌单展示", "展示创建的歌单", "展示收藏的歌单", "我喜欢的音乐显示在创建的歌单", "展示其他已登录账号的歌单", "板块管理") }
      private var matchesRecommendedSectionsGroup: Bool { matchesSearch("推荐页板块", "推荐板块", "分组方式", "全屏分组", "不分组", "横屏分组", "网易云", "QQ音乐", "酷狗", "汽水", "波点", "板块管理") }
-@@ -1220,7 +1208,7 @@ struct SettingsView: View {
+@@ -1229,7 +1217,7 @@ struct SettingsView: View {
                      HStack {
                          Text("关于")
                          Spacer()
@@ -371,7 +371,7 @@ index f984c02..e9dbdbf 100644
                              .foregroundStyle(.secondary)
                      }
                  }
-@@ -1471,8 +1459,6 @@ struct SettingsView: View {
+@@ -1544,8 +1532,6 @@ struct SettingsView: View {
                          Text("Safari底栏").tag(BottomBarStyle.safari)
                      }
                      Text("竖式底栏").tag(BottomBarStyle.vertical)
@@ -380,7 +380,7 @@ index f984c02..e9dbdbf 100644
                  }
                  .pickerStyle(.menu)
                  .moveDisabled(true)
-@@ -1486,10 +1472,6 @@ struct SettingsView: View {
+@@ -1571,10 +1557,6 @@ struct SettingsView: View {
                      .moveDisabled(true)
                      .id("底栏歌词对齐")
                  }
@@ -391,7 +391,7 @@ index f984c02..e9dbdbf 100644
                  ForEach(orderedTabs, id: \.self) { tab in
                      sectionRow(tab)
                  }
-@@ -2419,11 +2401,13 @@ private final class SettingsScrollMemory: ObservableObject {
+@@ -2511,11 +2493,13 @@ private final class SettingsScrollMemory: ObservableObject {
  private struct SettingsScrollPosition: View {
      @StateObject private var memory = SettingsScrollMemory()
      let restoreOffset: Bool
