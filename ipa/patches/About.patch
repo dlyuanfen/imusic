@@ -391,6 +391,13 @@ index 14c8665..5e00eda 100644
                  ForEach(orderedTabs, id: \.self) { tab in
                      sectionRow(tab)
                  }
+@@ -1666,6 +1652,4 @@ struct SettingsView: View {
+         case .safari: return "safari"
+         case .vertical: return "vertical"
+-        case .dual: return "dual"
+-        case .solid: return "solid"
+         }
+     }
 @@ -2511,11 +2493,13 @@ private final class SettingsScrollMemory: ObservableObject {
  private struct SettingsScrollPosition: View {
      @StateObject private var memory = SettingsScrollMemory()
