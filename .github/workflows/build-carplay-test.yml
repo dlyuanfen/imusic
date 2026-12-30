@@ -1,6 +1,6 @@
 name: Build imusic CarPlay test IPA
 
-# imusic 3.0.5 CarPlay 测试包：与正式 IPA 相同的 Antunes 5.6 代码、补丁链、
+# imusic 3.0.6 CarPlay 测试包：与正式 IPA 相同的 Antunes 5.7 代码、补丁链、
 # 图标与资源断言，仅改 bundle id / 显示名，启用 ANTUNES_SIDELOAD，
 # 并在打包时注入 CarPlay scene 与 carplay-audio entitlement 后 ad-hoc 签名。
 # 独立 bundle 与正式 imusic 共存；仅供 lara 链安装测试，不要用全能签重签。
@@ -12,8 +12,8 @@ permissions:
   contents: read
 
 env:
-  ANTUNES_REF: "96b820edc09f12a37fb7063a6c71707d42805c7c"
-  IPA_VERSION: "3.0.5"
+  ANTUNES_REF: "6bbdb8876fb05a714c2da08a7e835ca9d8c519ee"
+  IPA_VERSION: "3.0.6"
 
 jobs:
   build:
@@ -71,7 +71,7 @@ jobs:
       - name: Xcode version
         run: xcodebuild -version
 
-      - name: Copy initializer fix + apply 3.0.5 patches
+      - name: Copy initializer fix + apply 3.0.6 patches
         run: |
           cp imusic/ipa/Sources/Kumone/AlbumDetailViewInitFix.swift \
              Antunes/Sources/Kumone/AlbumDetailViewInitFix.swift
