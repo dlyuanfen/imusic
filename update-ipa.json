@@ -1,10 +1,10 @@
 {
   "id": "antunes",
   "name": "imusic",
-  "version": "3.0.5",
+  "version": "3.0.6",
   "apiVersion": 1,
-  "downloadURL": "https://github.com/dlyuanfen/imusic/releases/download/v3.0.5/imusic.ipa",
-  "sha256": "087e0af14626b32b2f27d0daede94d05da5f49f7b72564f0305b5c02823eb297",
-  "size": 14498265,
-  "changelog": "新增大图主页（默认仍为列表主页）、汽水音乐听歌时长上报补齐、CarPlay 车载滚动歌词；板块管理默认全开并一次性迁移；QQ 音乐逐字歌词补全、歌词翻译与注音切换防跳动、横屏 Cover Flow 跟随播放。imusic 底栏保持不变：单播放栏与小房子同排等高、歌词栏下方全宽，实体底栏与双播放器底栏均不启用。修复歌词注音资源查找，开启注音不再有崩溃风险。更换软陶黑胶唱片图标。"
+  "downloadURL": "https://github.com/dlyuanfen/imusic/releases/download/v3.0.6/imusic.ipa",
+  "sha256": "e849a800acb9e62092ac99b6ec1ca3bee8f060b0858d731755eb4e77564bf3c1",
+  "size": 14690741,
+  "changelog": "新增 DLNA 音频投送（小爱等音箱搜索/手动 IP，投送时手机静音）、歌词对应时间开关、板块管理实时预览、听歌时长上报状态、CarPlay 双栏播放页、设置页整理与玻璃控制条防误触。修复汽水登录验证码乱码、实体底栏进度条圆角，缓存合并管理。imusic 底栏保持不变：单播放栏与小房子同排等高、歌词栏下方全宽。"
 }
